@@ -1,0 +1,34 @@
+---
+# Servicio NodePort para Longhorn Dashboard en puerto 30080
+#
+# IMPORTANTE: En K3s, NodePort solo funciona en nodos SERVER/MASTER
+# Los nodos AGENT/WORKER no abren puertos NodePort por diseño
+#
+# Estado esperado:
+# ✓ http://lenovo-g400:30080  (master)  - FUNCIONA
+# ✗ http://lenovo-ideapad:30080 (worker) - NO FUNCIONA (es normal en K3s)
+#
+# Razón: K3s agent no tiene klipper-lb ni gestión de iptables para NodePorts
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: longhorn-frontend-nodeport
+  namespace: longhorn-system
+  labels:
+    app: longhorn-ui
+    app.kubernetes.io/name: longhorn
+    app.kubernetes.io/instance: longhorn
+    app.kubernetes.io/version: v1.10.0
+spec:
+  type: NodePort
+  selector:
+    app: longhorn-ui
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8000
+    nodePort: 30080
+    protocol: TCP
+  # Esto NO hace que funcione en workers, pero es una buena práctica
+  externalTrafficPolicy: Cluster
